@@ -5,6 +5,7 @@
 # ==============================================================================
 
 stages:
+<<<<<<< HEAD
   ingest_source:
     cmd: python src/data/ingest_source.py
     deps:
@@ -12,9 +13,34 @@ stages:
       - src/data/ingest_source.py
       - src/data/validation.py
       - src/utils/config.py
+=======
+  prepare_dataset:
+    cmd: python src/data/prepare_dataset.py
+    deps:
+      - data/external/mohler
+      - src/data/prepare_dataset.py
+    params:
+      - data.raw_data_path
+      - data.raw_data_csv_path
+    outs:
+      - data/raw/interview_data.parquet:
+          cache: true
+      - data/raw/interview_data.csv:
+          cache: true
+
+  load_data:
+    cmd: python src/data/load_data.py
+    deps:
+      - data/raw/interview_data.parquet
+      - src/data/load_data.py
+>>>>>>> teammate/main
     params:
       - data.source_dir
       - data.raw_data_path
+      - data.text_columns
+      - data.group_column
+      - data.target_column
+      - data.label_thresholds
     outs:
       - data/raw/question_bank.csv:
           cache: true
@@ -30,6 +56,7 @@ stages:
     params:
       - split.test_size
       - split.validation_size
+      - split.group_column
       - split.random_state
     outs:
       - data/processed/train.parquet:
@@ -40,7 +67,7 @@ stages:
           cache: true
 
   feature_engineering:
-    cmd: python src/features/build_features.py
+    cmd: python -m src.features.build_features
     deps:
       - data/processed/train.parquet
       - src/features/build_features.py
@@ -51,15 +78,20 @@ stages:
       - features.tfidf.stop_words
       - features.tfidf.min_df
       - features.tfidf.sublinear_tf
+<<<<<<< HEAD
+=======
+      - features.engineered_features.include_length
+      - features.engineered_features.include_reference_similarity
+>>>>>>> teammate/main
     outs:
-      - models/tfidf_vectorizer.joblib:
+      - models/feature_pipeline.joblib:
           cache: true
 
   train_baseline:
-    cmd: python src/models/train_baseline.py
+    cmd: MLFLOW_ALLOW_FILE_STORE=true PYTHONPATH=. python src/models/train_baseline.py
     deps:
       - data/processed/train.parquet
-      - models/tfidf_vectorizer.joblib
+      - models/feature_pipeline.joblib
       - src/models/train_baseline.py
       - src/features/build_features.py
       - src/utils/config.py
@@ -73,20 +105,50 @@ stages:
       - models/baseline_model.joblib:
           cache: true
 
+  train_compare:
+    cmd: MLFLOW_ALLOW_FILE_STORE=true PYTHONPATH=. python src/models/train_compare.py
+    deps:
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - models/feature_pipeline.joblib
+      - src/models/train_compare.py
+    params:
+      - model.random_forest.algorithm
+      - model.random_forest.n_estimators
+      - model.random_forest.max_depth
+      - model.random_forest.random_state
+    outs:
+      - models/rf_model.joblib:
+          cache: true
+
   evaluate:
-    cmd: python src/evaluation/evaluate.py
+    cmd: MLFLOW_ALLOW_FILE_STORE=true PYTHONPATH=. python src/evaluation/evaluate.py
     deps:
       - data/processed/test.parquet
       - models/baseline_model.joblib
+<<<<<<< HEAD
       - models/tfidf_vectorizer.joblib
+=======
+      - models/rf_model.joblib
+      - models/feature_pipeline.joblib
+>>>>>>> teammate/main
       - src/evaluation/evaluate.py
       - src/features/build_features.py
       - src/utils/config.py
     params:
       - evaluation.primary_metric
+      - evaluation.selection_rule
     metrics:
       - reports/metrics.json:
           cache: false
     plots:
       - reports/figures/confusion_matrix.png:
+          cache: false
+      - reports/figures/confusion_matrix_random_forest.png:
+          cache: false
+      - reports/figures/confusion_matrix_logistic_regression.png:
+          cache: false
+      - reports/figures/class_distribution.png:
+          cache: false
+      - reports/figures/answer_length_by_class.png:
           cache: false
