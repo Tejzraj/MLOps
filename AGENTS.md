@@ -9,3 +9,11 @@
 - After changing a pipeline stage, update dvc.yaml and run `dvc repro`.
 - Never commit secrets. Keep changes minimal; do not rewrite unrelated files.
 - Do not edit or weaken tests to make them pass.
+
+## Phase 3
+
+- Read and follow docs/phase3/INTEGRATION_SPEC.md before implementing Phase 3 changes.
+- Stay within the assigned workstream and directory ownership. Coordinate shared files with their owners and avoid duplicating another teammate's work.
+- Preserve the agreed API contracts and schemas and all Phase 1 and Phase 2 functionality.
+- Run relevant tests and report actual results. Never fabricate results or expose secrets or private data.
+- Report deviations to the team and update the shared specification before making incompatible changes.
